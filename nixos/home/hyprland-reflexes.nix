@@ -1,16 +1,20 @@
 # KDE Plasma 6 : réflexes Hyprland sur KWin.
 #
 # KWin sait déjà tout faire. Trois briques :
-#   1. kglobalshortcutsrc : remap des raccourcis KWin/KRunner/ksmserver
-#      (kwriteconfig6 → merge, pas d'écrasement), 10 bureaux, focus suit la souris.
+#   1. kglobalshortcutsrc : remap des raccourcis NATIFS KWin/Plasma/ksmserver.
+#      ⚠ Plasma 6 stocke les raccourcis par composant : `[kwin]`, `[plasmashell]`,
+#      `[ksmserver]` (et non `[services][xxx][Global Shortcuts]`, ancien format).
+#      Format d'une valeur : `actuel,défaut,commentaire` ; plusieurs raccourcis
+#      dans un champ = séparés par une TABULATION. On écrit les deux premiers
+#      champs identiques pour être robuste à l'ordre.
 #   2. Script KWin (API officielle `registerShortcut`) pour les raccourcis qui
-#      lancent une commande : Super+Entrée → alacritty, Super+Shift+E → logout.
-#      Livré dans ~/.local/share/kwin/scripts (persistant, chargé au boot via
-#      kwinrc [Plugins]) ; `loadScript` à l'activation pour prise en compte à chaud.
+#      lancent une commande/D-Bus : Super+Entrée → alacritty, Super+D → KRunner,
+#      Super+Shift+E → logout.
 #   3. Service user systemd pour lancer alacritty dans la session graphique.
 { lib, pkgs, ... }:
 
 let
+  # Actions natives KWin → raccourci voulu (TAB = plusieurs raccourcis).
   kwinKeys = {
     "Switch to Desktop 1"  = "Meta+1";  "Window to Desktop 1"  = "Meta+Shift+1";
     "Switch to Desktop 2"  = "Meta+2";  "Window to Desktop 2"  = "Meta+Shift+2";
@@ -22,34 +26,48 @@ let
     "Switch to Desktop 8"  = "Meta+8";  "Window to Desktop 8"  = "Meta+Shift+8";
     "Switch to Desktop 9"  = "Meta+9";  "Window to Desktop 9"  = "Meta+Shift+9";
     "Switch to Desktop 10" = "Meta+0";  "Window to Desktop 10" = "Meta+Shift+0";
-    "Switch One Desktop to the Left"  = "Meta+Left";
-    "Switch One Desktop to the Right" = "Meta+Right";
-    "Window Focus Left"  = "Meta+H";
-    "Window Focus Up"    = "Meta+K";
-    "Window Focus Down"  = "Meta+J";
-    "Window Focus Right" = "Meta+L";
-    "Window Close"      = "Meta+X";
+    # Focus directionnel façon vim (les noms KWin sont « Switch Window … »).
+    "Switch Window Left"  = "Meta+H";
+    "Switch Window Down"  = "Meta+J";
+    "Switch Window Up"    = "Meta+K";
+    "Switch Window Right" = "Meta+L";
+    # Fenêtre
+    "Window Close"      = "Meta+X	Alt+F4";
     "Window Fullscreen" = "Meta+F";
-    "Window Float"      = "Meta+Shift+Space";
     "Window Maximize"   = "Meta+Shift+F";
-    "Show Desktop"      = "none";
-  };
-  otherKeys = {
-    "services][plasmashell][Global Shortcuts" = { "activate_application_launcher" = "Meta"; };
-    "services][krunner][Global Shortcuts"      = { "run_command" = "Meta+D"; };
-    "services][ksmserver][Global Shortcuts"    = { "Lock Session" = "Meta+Shift+X"; };
+    # Libère Meta+D (au profit de KRunner, via le script KWin)
+    "Show Desktop" = "none";
   };
 
-  kw = group: key: val: ''kwriteconfig6 --file "$CFG" --group "${group}" --key "${key}" "${val}"'';
+  # Conflits à libérer : la barre des tâches (plasmashell) prend Meta+1..9.
+  plasmaKeys = lib.listToAttrs (map (n: {
+    name = "activate task manager entry ${toString n}";
+    value = "none";
+  }) (lib.range 1 10));
+
+  ksmserverKeys = {
+    "Lock Session" = "Meta+Shift+X";
+  };
+
+  kw = group: key: val:
+    let v = if val == null then "none" else val;
+    in ''kwriteconfig6 --file "$CFG" --group "${group}" --key "${key}" "${v},${v},${key}"'';
+
+  shortcutLines = group: attrs:
+    lib.mapAttrsToList (k: v: kw group k v) attrs;
 
   applyShortcuts = pkgs.writeShellScript "kde-hyprland-shortcuts.sh" ''
     set -u
     CFG="''${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc"
     touch "$CFG"
-    ${lib.concatStringsSep "\n" (lib.mapAttrsToList (k: v:
-      kw "services][kwin][Global Shortcuts" k "${v}\t${k}\t${k}") kwinKeys)}
-    ${lib.concatStringsSep "\n" (lib.concatLists (lib.mapAttrsToList (sec: attrs:
-      lib.mapAttrsToList (k: v: kw sec k "${v}\t${k}\t${k}") attrs) otherKeys))}
+
+    # Nettoie les anciennes sections échappées écrites par erreur
+    # ([services\x5d\x5bkwin\x5d\x5bGlobal Shortcuts]).
+    sed -i '/^\[services/,/^$/d' "$CFG" 2>/dev/null || true
+
+    ${lib.concatStringsSep "\n" (shortcutLines "kwin" kwinKeys)}
+    ${lib.concatStringsSep "\n" (shortcutLines "plasmashell" plasmaKeys)}
+    ${lib.concatStringsSep "\n" (shortcutLines "ksmserver" ksmserverKeys)}
 
     # Comportement KWin (merge)
     ${kw "Windows" "FocusPolicy" "FocusFollowsMouse"}
@@ -80,11 +98,14 @@ let
     installPhase = ''
       mkdir -p $out/contents/code
       cat > $out/contents/code/main.js <<'JS'
-      // Raccourcis façon Hyprland qui lancent une commande.
+      // Raccourcis façon Hyprland qui lancent une commande / un appel D-Bus.
       registerShortcut("HyprAlacritty", "Alacritty (Super+Entrée)", "Meta+Return", function() {
           callDBus("org.freedesktop.systemd1", "/org/freedesktop/systemd1",
                    "org.freedesktop.systemd1.Manager", "StartUnit",
                    "plasma-alacritty-hypr.service", "replace");
+      });
+      registerShortcut("HyprKRunner", "KRunner (Super+D)", "Meta+D", function() {
+          callDBus("org.kde.krunner", "/App", "org.kde.krunner.App", "display");
       });
       registerShortcut("HyprLogout", "Fermer la session (Super+Shift+E)", "Meta+Shift+E", function() {
           callDBus("org.kde.ksmserver", "/KSMServer", "org.kde.KSMServerInterface", "logout", 0, 0, 0);
