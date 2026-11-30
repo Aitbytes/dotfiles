@@ -2,7 +2,7 @@
 { config, pkgs, lib, ... }:
 
 {
-  imports = [ ./kde.nix ./shell.nix ./packages.nix ];
+  imports = [ ./kde.nix ./shell.nix ./packages.nix ./hyprland-reflexes.nix ];
 
   home.username = "a8taleb";
   home.homeDirectory = "/home/a8taleb";

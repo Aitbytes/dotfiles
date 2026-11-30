@@ -14,7 +14,7 @@ in
 {
   environment.systemPackages = with pkgs; [
     # priorités utilisateur
-    brave
+    brave google-chrome
     alacritty zellij
     pi
     t3code
@@ -22,9 +22,11 @@ in
     # CLI / dev
     ripgrep fd jq yq git gh fzf eza btop lazygit neovim tmux stow
     nodejs_22 bun uv pipx rustup go gcc clang gnumake pkg-config
+    python3                    # venv des skills agent-stack
+    vault glib                  # skill secrets-management ; gdbus/gdbus call pour scripts KDE
     wget curl rsync rclone unzip file
 
     # à réactiver au besoin (nécessitent des entrées allowUnfreePredicate) :
-    # google-chrome obsidian beeper vault
+    # obsidian beeper
   ];
 }
