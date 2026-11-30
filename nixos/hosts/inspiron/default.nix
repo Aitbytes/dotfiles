@@ -6,6 +6,7 @@
     ./hardware-configuration.nix
     ../../modules/common.nix
     ../../modules/desktop-kde.nix
+    ../../modules/desktop-hyprland.nix
     ../../modules/networking.nix
     ../../modules/virtualisation.nix
     ../../modules/fonts.nix

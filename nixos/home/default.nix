@@ -2,7 +2,7 @@
 { config, pkgs, lib, ... }:
 
 {
-  imports = [ ./kde.nix ./shell.nix ./packages.nix ./hyprland-reflexes.nix ./tiling.nix ];
+  imports = [ ./kde.nix ./shell.nix ./packages.nix ];
 
   home.username = "a8taleb";
   home.homeDirectory = "/home/a8taleb";
@@ -13,7 +13,7 @@
   home.activation.stow = lib.hm.dag.entryAfter [ "writeBoundary" ] ''
     if [ -d "$HOME/dotfiles" ]; then
       ${pkgs.stow}/bin/stow -d "$HOME/dotfiles" -t "$HOME" \
-        alacritty zsh bash vim nvim zellij rclone wal wallust 2>/dev/null || true
+        alacritty zsh bash vim nvim zellij rclone wal wallust hypr waybar wofi 2>/dev/null || true
     fi
   '';
 }
