@@ -144,12 +144,15 @@ in
   home.file.".local/share/kwin/scripts/hypr-keys/metadata.json".source = "${kwinScript}/metadata.json";
   home.file.".local/share/kwin/scripts/hypr-keys/contents/code/main.js".source = "${kwinScript}/contents/code/main.js";
 
-  # Service user : lance alacritty dans la session
+  # Service user : lance alacritty dans la session (nouveau terminal à chaque appui).
   systemd.user.services.plasma-alacritty-hypr = {
     Unit.Description = "Alacritty (raccourci Super+Entrée)";
     Service = {
       Type = "oneshot";
-      ExecStart = "${pkgs.alacritty}/bin/alacritty";
+      # Le shell rend la main immédiatement ; KillMode=none empêche systemd de
+      # tuer le terminal quand l'unité oneshot se termine.
+      KillMode = "none";
+      ExecStart = "${pkgs.bash}/bin/bash -c '${pkgs.alacritty}/bin/alacritty >/dev/null 2>&1 &'";
     };
   };
 
