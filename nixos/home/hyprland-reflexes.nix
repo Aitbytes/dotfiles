@@ -49,9 +49,12 @@ let
     "Lock Session" = "Meta+Shift+X";
   };
 
+  kwriteconfig6 = "${pkgs.kdePackages.kconfig}/bin/kwriteconfig6";
+  qdbus = "${pkgs.kdePackages.qttools}/bin/qdbus";
+
   kw = group: key: val:
     let v = if val == null then "none" else val;
-    in ''kwriteconfig6 --file "$CFG" --group "${group}" --key "${key}" "${v},${v},${key}"'';
+    in ''${kwriteconfig6} --file "$CFG" --group "${group}" --key "${key}" "${v},${v},${key}"'';
 
   shortcutLines = group: attrs:
     lib.mapAttrsToList (k: v: kw group k v) attrs;
@@ -59,7 +62,8 @@ let
   applyShortcuts = pkgs.writeShellScript "kde-hyprland-shortcuts.sh" ''
     set -u
     CFG="''${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc"
-    export DBUS_SESSION_BUS_ADDRESS="unix:path://''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
+    export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+    export DBUS_SESSION_BUS_ADDRESS="unix:path://$XDG_RUNTIME_DIR/bus"
 
     # IMPORTANT : kglobalaccel réécrit le fichier avec ses valeurs en mémoire
     # quand il s'arrête/redémarre. On l'arrête D'ABORD, puis on écrit, puis on
@@ -92,10 +96,10 @@ let
     sleep 1
 
     # charge le script KWin à chaud (0 = déjà chargé, sinon id)
-    qdbus org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript \
+    ${qdbus} org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript \
       "$HOME/.local/share/kwin/scripts/hypr-keys/contents/code/main.js" hypr-keys >/dev/null 2>&1 || true
-    qdbus org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || true
-    qdbus org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
+    ${qdbus} org.kde.KWin /Scripting org.kde.kwin.Scripting.start >/dev/null 2>&1 || true
+    ${qdbus} org.kde.KWin /KWin org.kde.KWin.reconfigure >/dev/null 2>&1 || true
   '';
 
   kwinScript = pkgs.stdenvNoCC.mkDerivation {
