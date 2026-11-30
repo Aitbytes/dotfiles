@@ -56,12 +56,17 @@ let
     let v = if val == null then "none" else val;
     in ''${kwriteconfig6} --file "$CFG" --group "${group}" --key "${key}" "${v},${v},${key}"'';
 
+  # kwinrc : comportement KWin + plugins (≠ kglobalshortcutsrc).
+  kwk = group: key: val:
+    ''${kwriteconfig6} --file "$KWINRC" --group "${group}" --key "${key}" "${val}"'';
+
   shortcutLines = group: attrs:
     lib.mapAttrsToList (k: v: kw group k v) attrs;
 
   applyShortcuts = pkgs.writeShellScript "kde-hyprland-shortcuts.sh" ''
     set -u
     CFG="''${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc"
+    KWINRC="''${XDG_CONFIG_HOME:-$HOME/.config}/kwinrc"
     export XDG_RUNTIME_DIR="''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
     export DBUS_SESSION_BUS_ADDRESS="unix:path://$XDG_RUNTIME_DIR/bus"
 
@@ -81,15 +86,15 @@ let
     ${lib.concatStringsSep "\n" (shortcutLines "plasmashell" plasmaKeys)}
     ${lib.concatStringsSep "\n" (shortcutLines "ksmserver" ksmserverKeys)}
 
-    # Comportement KWin (merge)
-    ${kw "Windows" "FocusPolicy" "FocusFollowsMouse"}
-    ${kw "Windows" "AutoRaise" "false"}
-    ${kw "Windows" "BorderActiveSize" "2"}
-    ${kw "Windows" "BorderInactiveSize" "1"}
-    ${kw "Desktops" "Number" "10"}
-    ${kw "Desktops" "Names" "1,2,3,4,5,6,7,8,9,10"}
-    ${kw "Plugins" "hypr-keysEnabled" "true"}
-    ${kw "Plugins" "poloniumEnabled" "true"}
+    # Comportement KWin (merge) — dans kwinrc
+    ${kwk "Windows" "FocusPolicy" "FocusFollowsMouse"}
+    ${kwk "Windows" "AutoRaise" "false"}
+    ${kwk "Windows" "BorderActiveSize" "2"}
+    ${kwk "Windows" "BorderInactiveSize" "1"}
+    ${kwk "Desktops" "Number" "10"}
+    ${kwk "Desktops" "Names" "1,2,3,4,5,6,7,8,9,10"}
+    ${kwk "Plugins" "hypr-keysEnabled" "true"}
+    ${kwk "Plugins" "poloniumEnabled" "true"}
 
     # relance kglobalaccel (il lit la config corrigée)
     systemctl --user start plasma-kglobalaccel.service 2>/dev/null \
