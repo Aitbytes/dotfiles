@@ -16,22 +16,19 @@
 let
   # Actions natives KWin → raccourci voulu (TAB = plusieurs raccourcis).
   kwinKeys = {
-    "Switch to Desktop 1"  = "Meta+1";
-    "Switch to Desktop 2"  = "Meta+2";
-    "Switch to Desktop 3"  = "Meta+3";
-    "Switch to Desktop 4"  = "Meta+4";
-    "Switch to Desktop 5"  = "Meta+5";
-    "Switch to Desktop 6"  = "Meta+6";
-    "Switch to Desktop 7"  = "Meta+7";
-    "Switch to Desktop 8"  = "Meta+8";
-    "Switch to Desktop 9"  = "Meta+9";
-    "Switch to Desktop 10" = "Meta+0";
+    # 2 bureaux virtuels seulement.
+    "Switch to Desktop 1" = "Meta+1";
+    "Switch to Desktop 2" = "Meta+2";
     # Clavier AZERTY : Super+Maj+<chiffre> produit le keysym chiffre.
     # KDE n'a pas de bureaux par écran, mais on déplace la fenêtre active
     # entre les écrans (indices 0-based) — l'équivalent « app par écran ».
     "Window to Screen 0" = "Meta+Shift+1";
     "Window to Screen 1" = "Meta+Shift+2";
     "Window to Screen 2" = "Meta+Shift+3";
+    # Focus vers un écran (0-based).
+    "Switch to Screen 0" = "Meta+Alt+1";
+    "Switch to Screen 1" = "Meta+Alt+2";
+    "Switch to Screen 2" = "Meta+Alt+3";
     # Focus directionnel façon vim (les noms KWin sont « Switch Window … »).
     "Switch Window Left"  = "Meta+H";
     "Switch Window Down"  = "Meta+J";
@@ -43,11 +40,11 @@ let
     "Window Maximize"   = "Meta+Shift+F";
     # Libère Meta+D (au profit de KRunner, via le script KWin)
     "Show Desktop" = "none";
-  } // lib.listToAttrs (map (n: {
-    # Libère les anciens « Window to Desktop N » (en conflit avec les écrans).
-    name = "Window to Desktop ${toString n}";
-    value = "none";
-  }) (lib.range 1 10));
+  } // lib.listToAttrs (
+    # Libère les anciens raccourcis bureaux/écrans non utilisés (2 bureaux).
+    (map (n: { name = "Switch to Desktop ${toString n}"; value = "none"; }) (lib.range 3 10))
+    ++ (map (n: { name = "Window to Desktop ${toString n}"; value = "none"; }) (lib.range 1 10))
+  );
 
   # Conflits à libérer : la barre des tâches (plasmashell) prend Meta+1..9.
   plasmaKeys = lib.listToAttrs (map (n: {
@@ -101,8 +98,8 @@ let
     ${kwk "Windows" "AutoRaise" "false"}
     ${kwk "Windows" "BorderActiveSize" "2"}
     ${kwk "Windows" "BorderInactiveSize" "1"}
-    ${kwk "Desktops" "Number" "10"}
-    ${kwk "Desktops" "Names" "1,2,3,4,5,6,7,8,9,10"}
+    ${kwk "Desktops" "Number" "2"}
+    ${kwk "Desktops" "Names" "1,2"}
     ${kwk "Plugins" "hypr-keysEnabled" "true"}
     ${kwk "Plugins" "poloniumEnabled" "true"}
 
