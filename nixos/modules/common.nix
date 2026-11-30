@@ -14,6 +14,8 @@
   };
 
   time.timeZone = "Europe/Paris";
+  # Enables uinput (ydotool, automatisation clavier/souris).
+  hardware.uinput.enable = true;
   i18n.defaultLocale = "en_US.UTF-8";
   i18n.extraLocaleSettings = {
     LC_ADDRESS = "fr_FR.UTF-8";

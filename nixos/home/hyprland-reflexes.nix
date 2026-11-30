@@ -89,6 +89,7 @@ let
     ${kw "Desktops" "Number" "10"}
     ${kw "Desktops" "Names" "1,2,3,4,5,6,7,8,9,10"}
     ${kw "Plugins" "hypr-keysEnabled" "true"}
+    ${kw "Plugins" "poloniumEnabled" "true"}
 
     # relance kglobalaccel (il lit la config corrigée)
     systemctl --user start plasma-kglobalaccel.service 2>/dev/null \
