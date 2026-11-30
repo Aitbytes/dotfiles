@@ -59,8 +59,16 @@ let
   applyShortcuts = pkgs.writeShellScript "kde-hyprland-shortcuts.sh" ''
     set -u
     CFG="''${XDG_CONFIG_HOME:-$HOME/.config}/kglobalshortcutsrc"
-    touch "$CFG"
+    export DBUS_SESSION_BUS_ADDRESS="unix:path://''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
 
+    # IMPORTANT : kglobalaccel réécrit le fichier avec ses valeurs en mémoire
+    # quand il s'arrête/redémarre. On l'arrête D'ABORD, puis on écrit, puis on
+    # relance — sinon nos modifications sont écrasées.
+    systemctl --user stop plasma-kglobalaccel.service 2>/dev/null || true
+    pkill -x kglobalaccel 2>/dev/null || true
+    sleep 1
+
+    touch "$CFG"
     # Nettoie les anciennes sections échappées écrites par erreur
     # ([services\x5d\x5bkwin\x5d\x5bGlobal Shortcuts]).
     sed -i '/^\[services/,/^$/d' "$CFG" 2>/dev/null || true
@@ -78,10 +86,11 @@ let
     ${kw "Desktops" "Names" "1,2,3,4,5,6,7,8,9,10"}
     ${kw "Plugins" "hypr-keysEnabled" "true"}
 
-    export DBUS_SESSION_BUS_ADDRESS="unix:path://''${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/bus"
-    # kglobalaccel relit sa config au redémarrage
-    systemctl --user restart plasma-kglobalaccel.service 2>/dev/null \
-      || { pkill -x kglobalaccel; sleep 1; setsid kglobalaccel >/dev/null 2>&1 & }
+    # relance kglobalaccel (il lit la config corrigée)
+    systemctl --user start plasma-kglobalaccel.service 2>/dev/null \
+      || { setsid kglobalaccel >/dev/null 2>&1 & }
+    sleep 1
+
     # charge le script KWin à chaud (0 = déjà chargé, sinon id)
     qdbus org.kde.KWin /Scripting org.kde.kwin.Scripting.loadScript \
       "$HOME/.local/share/kwin/scripts/hypr-keys/contents/code/main.js" hypr-keys >/dev/null 2>&1 || true
