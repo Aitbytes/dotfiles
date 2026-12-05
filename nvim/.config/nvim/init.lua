@@ -198,8 +198,9 @@ require('lazy').setup({
   {
     -- Highlight, edit, and navigate code
     'nvim-treesitter/nvim-treesitter',
+    branch = 'master', -- legacy: config uses require('nvim-treesitter.configs'), gone in 'main'
     dependencies = {
-      'nvim-treesitter/nvim-treesitter-textobjects',
+      { 'nvim-treesitter/nvim-treesitter-textobjects', branch = 'master' },
     },
     build = ':TSUpdate',
     run = ':TSUpdate',

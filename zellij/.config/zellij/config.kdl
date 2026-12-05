@@ -209,7 +209,7 @@ plugins {
 // Choose the path to the default shell that zellij will use for opening new panes
 // Default: $SHELL
 //
-default_shell "zsh"
+// default_shell "zsh"  # disabled: zsh not installed on NixOS; fall back to login shell
 
 // Choose the path to override cwd that zellij will use for opening new panes
 //
@@ -324,3 +324,6 @@ default_shell "zsh"
 // The folder in which Zellij will look for themes
 //
 // theme_dir "/path/to/my/theme_dir"
+
+// do not show the About Zellij tips pane on every new session
+show_startup_tips false
