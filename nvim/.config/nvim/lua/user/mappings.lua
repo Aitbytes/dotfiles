@@ -106,6 +106,7 @@ vim.keymap.set("n", "<leader>tt", ":ToggleTerm<CR>", {silent = true, desc="Toggl
 
 
 vim.keymap.set({"n", "v"}, '<leader>te', ":terminal<CR>", {silent = true, desc=""})
+vim.keymap.set({"n", "v"}, "<leader>et", ":terminal<CR>", {silent = true, desc="Open terminal"})
 -- vim.keymap.set("", "<leader>tt", ":ToggleTerm<CR>", {silent = true, desc="Toggle terminal"})
 --
 require"toggleterm".setup {
