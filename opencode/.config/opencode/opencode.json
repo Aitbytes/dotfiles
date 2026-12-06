@@ -9,6 +9,7 @@
       }
     }
   },
+  "theme": "opencode",
   "autoupdate": true,
   "share": "manual",
   "permission": {
@@ -131,5 +132,8 @@
       "url": "https://wd-mcp.wmcloud.org/mcp/",
       "enabled": true
     }
+  },
+  "tui": {
+    "scroll_speed": 3
   }
 }
