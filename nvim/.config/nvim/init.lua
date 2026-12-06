@@ -524,9 +524,6 @@ cmp.setup {
     { name = 'buffer' },
     -- { name = 'codeium' },
   },
-  per_filetype = {
-    codecompanion = { "codecompanion" },
-  },
 }
 --Autoformat on write
 vim.cmd [[autocmd BufWritePre <buffer> Format]]
@@ -567,26 +564,4 @@ require "user.filetypes"
 -- Language tool
 vim.g.langtool_jar = '/home/a8taleb/languagetool/languagetool-commandline.jar'
 
-require("codecompanion").setup({
-  strategies = {
-    chat = {
-      adapter = "anthropic",
-    },
-    inline = {
-      adapter = "anthropic",
-    },
-    cmd = {
-      adapter = "anthropic",
-    }
-  },
-  extensions = {
-    mcphub = {
-      callback = "mcphub.extensions.codecompanion",
-      opts = {
-        make_vars = true,
-        make_slash_commands = true,
-        show_result_in_chat = true
-      }
-    }
-  }
-})
+-- codecompanion.nvim removed
